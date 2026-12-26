@@ -1,0 +1,40 @@
+{
+ "id": "./",
+ "name": "Vale Lashes",
+ "short_name": "Vale Lashes",
+ "lang": "es",
+ "description": "Agenda, caja, clientas y costes",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#ffffff",
+ "icons": [
+  {
+   "src": "icono-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icono-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icono-mascara.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Agenda",
+   "url": "./index.html#agenda"
+  },
+  {
+   "name": "Caja",
+   "url": "./index.html#caja"
+  }
+ ]
+}
