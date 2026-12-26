@@ -3,7 +3,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const p2=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),hm=d=>p2(d.getHours())+':'+p2(d.getMinutes()),D=s=>new Date(s+'T12:00:00'),hoy=()=>iso(new Date()),addD=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return iso(d)},addM=(m,n)=>{const d=D(m+'-01');d.setMonth(d.getMonth()+n);return iso(d).slice(0,7)};
 const cap=s=>s[0].toUpperCase()+s.slice(1),fM=m=>cap(D(m+'-01').toLocaleDateString('es',{month:'long',year:'numeric'})).replace(' de ',' '),fD=s=>cap(D(s).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})),fC=s=>s?D(s).toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'}):'';
 const DEF={nombre:'Vale Lashes',ig:'@valelashes_02',tel:'613 93 47 47',moneda:'EUR',iva:21,pref:'34',cin:['Extensiones','Rellenos','Retirada','Cejas','Facial','Otros ingresos'],cout:['Pestañas y adhesivos','Hilo y henna','Desechables','Herramientas','Alquiler','Instalaciones','Suministros','Publicidad','Formación','Impuestos','Otros gastos'],serv:[['Pelo a pelo',90,21,'Extensiones'],['Volumen 3D',90,21,'Extensiones',40],['Volumen 4D',90,21,'Extensiones',40],['Volumen 5D',90,21,'Extensiones',40],['Relleno de extensiones',90,21,'Rellenos',25],['Retirada de extensiones',15,'','Retirada',10],['Diseño y depilación con hilo',15,28,'Cejas',5],['Sombreado con henna',90,28,'Cejas',5],['Limpieza facial',90,30,'Facial',40],['Hidratación',90,30,'Facial',45],['Combo hidratación y limpieza',90,30,'Facial',70]].map(([n,min,rep,cat,precio='',mat=0])=>({n,min,rep,cat,precio,mat})),promos:[],rec:24,abre:'10:00',cierra:'21:00',desde:'2026-12',fijos:[]};
-let db,dl,cfg={...DEF},cfgOk=false,movs={},clis={},citas={},mats={},evs=new Map,mes=hoy().slice(0,7),ames=mes,dia=hoy(),cur=null,cruce='',dbOk=false;
+let db,dl,cfg={...DEF},cfgOk=false,movs={},clis={},citas={},mats={},evs=new Map,ext=[],mes=hoy().slice(0,7),ames=mes,dia=hoy(),cur=null,cruce='',dbOk=false;
 /* Aspecto: normal, oscuro o el del dispositivo */
 let modo='auto';try{const q=localStorage.getItem('modo');if(q==='normal'||q==='oscuro')modo=q}catch(e){}
 function pModo(){const r=document.documentElement;if(modo==='auto')delete r.dataset.modo;else r.dataset.modo=modo;document.querySelectorAll('#mod button').forEach(b=>{const o=b.dataset.v===modo;b.classList.toggle('on',o);b.setAttribute('aria-pressed',o)});document.querySelectorAll('meta[name=theme-color]').forEach(m=>{m.content=(modo==='auto'?/dark/.test(m.media):modo==='oscuro')?'#151015':'#ffffff'})}pModo();
@@ -78,7 +78,7 @@ const calUrl=e=>{const z=d=>iso(d).replace(/-/g,'')+'T'+hm(d).replace(':','')+'0
 const deS=c=>svs(c).length?' de '+nomS(c,' y ').toLowerCase():'',cuando=e=>(e.d===hoy()?'hoy':e.d===addD(hoy(),1)?'mañana, '+fD(e.d).toLowerCase():'el '+fD(e.d).toLowerCase())+' a las '+hm(e.i);
 const txtConf=(e,c)=>`Hola, ${clis[c.clienteId]?.nombre||c.cliente}. Tu cita${deS(c)} queda reservada para ${cuando(e)}. ¡Te espero! Si quieres, guárdala en tu calendario: ${calUrl(e)}`,txtRec=(e,c)=>`Hola, ${clis[c.clienteId]?.nombre||c.cliente}. Te recuerdo tu cita${deS(c)} ${cuando(e)}. ¿Me confirmas que vienes?`;
 const recIni=(e,r)=>r<24?e.i-r*36e5:+new Date(addD(e.d,-r/24)+'T00:00');
-const porRecordar=()=>[...evs.values()].filter(e=>{const c=citas[e.id],r=recDe(c);return!e.todo&&r&&!(c.recAt>=recIni(e,r))&&(c.clienteId||c.cliente)&&e.i>Date.now()&&Date.now()>=recIni(e,r)}).sort((a,b)=>a.i-b.i);
+const porRecordar=()=>[...evs.values()].filter(e=>citas[e.id]).filter(e=>{const c=citas[e.id],r=recDe(c);return!e.todo&&r&&!(c.recAt>=recIni(e,r))&&(c.clienteId||c.cliente)&&e.i>Date.now()&&Date.now()>=recIni(e,r)}).sort((a,b)=>a.i-b.i);
 /* Citas terminadas en los últimos 3 días sin cuidados enviados, una por clienta y día */
 const porCuidar=()=>{const o=new Map(),kq=c=>(c.clienteId||c.cliente||c.ini)+'|'+c.fecha,a=[...evs.values()].filter(e=>svs(citas[e.id]).length&&e.d>=addD(hoy(),-3)&&e.d<=hoy()),fin=e=>e.todo?e.d<hoy():e.f<=Date.now(),queda=new Set(a.filter(e=>!fin(e)).map(e=>kq(citas[e.id])));for(const e of a.sort((x,y)=>x.f-y.f)){const c=citas[e.id],k=kq(c);if(fin(e)&&!queda.has(k)&&!c.cuiAt)o.set(k,e)}return[...o.values()]};
 /* Ninguna cita cuenta como cobrada hasta pulsar «Cobrar» */
@@ -105,6 +105,7 @@ $('ret').innerHTML=retoques().slice(0,10).map(({c,u,t,n})=>`<li class="m"><b>${e
 
 $('prox').innerHTML=conT(()=>px.slice(0,8).map(e=>liEv(e,1)).join(''))||`<li class="empty">${dbOk?'No tienes citas esta semana.':'Cargando datos…'}</li>`;
 pCaja();pAg();pCli();pCon();pRec();
+dispatchEvent(new CustomEvent('vale:citas',{detail:{listo:dbOk,citas:L(citas).filter(c=>evs.has(c.id)).map(({id,...c})=>{const e=evs.get(id);return{id,c,t:e.t,todo:e.todo,i:+e.i,f:+e.f,d:e.d,fd:e.fd,lugar:e.lugar,k:clase(e),co:cobrada(id)}})}}));
 $('dl').innerHTML=L(clis).map(c=>`<option value="${esc(c.nombre)}">`).join('')}
 
 let fT='',fC0='';
@@ -125,7 +126,7 @@ $('cats').innerHTML=G.length?`<h2 style="margin-bottom:10px">${tg==='in'?'De dó
 
 const grid=m=>{const d=D(m+'-01');return addD(iso(d),-((d.getDay()+6)%7))};
 const lunes=s=>addD(s,-((D(s).getDay()+6)%7));let vista='s';try{const q=localStorage.getItem('vista');vista=q==='m'||q==='h'?q:'s'}catch(e){}
-const clase=e=>{const c=citas[e.id];const k=catC(c);return k==='Extensiones'?'k1':k==='Rellenos'?'k2':k==='Cejas'?'k3':'k4'};
+const clase=e=>{const c=citas[e.id];if(!c)return'k5';const k=catC(c);return k==='Extensiones'?'k1':k==='Rellenos'?'k2':k==='Cejas'?'k3':'k4'};
 function pSem(){const l=lunes(dia),ds=[0,1,2,3,4,5,6].map(n=>addD(l,n)),H=68,E=ds.map(s=>evDia(s)),t=E.map(x=>x.filter(e=>!e.todo));
 const ini=(e,s)=>e.d<s?0:e.i.getHours()+e.i.getMinutes()/60,fin=(e,s)=>iso(e.f)>s?24:e.f.getHours()+e.f.getMinutes()/60;let a=Math.floor(aM(cfg.abre)/60),b=Math.ceil(aM(cfg.cierra)/60);t.forEach((x,n)=>x.forEach(e=>{a=Math.min(a,Math.floor(ini(e,ds[n])));b=Math.max(b,Math.ceil(fin(e,ds[n])))}));
 const mt=Math.max(0,...E.map(x=>x.filter(e=>e.todo).length));let h=`<div class="sh"><span></span>${ds.map(s=>`<button data-a="diames" data-v="${s}" class="${s===hoy()?'h':''}" aria-label="${esc(fD(s))}, ver el día">${esc(D(s).toLocaleDateString('es',{weekday:'short'}))}<b>${+s.slice(8)}</b></button>`).join('')}`;
@@ -195,7 +196,9 @@ const leeServ=()=>[...document.querySelectorAll('.sv')].map(d=>{const g=k=>d.que
 function pCfg(){if(pCfg.sucio)return;$('k-nombre').value=cfg.nombre;$('k-ig').value=cfg.ig;$('k-tel').value=cfg.tel;$('k-moneda').value=cfg.moneda;$('k-iva').value=show(cfg.iva);pServ(cfg.serv);pProm(cfg.promos);pFij(cfg.fijos);$('k-des').value=cfg.desde;cuB={...cfg.cuid};{const v=$('k-cs').value;$('k-cs').innerHTML=cfg.serv.map(x=>`<option>${esc(x.n)}</option>`).join('');if(srv(v))$('k-cs').value=v}pCui();$('k-pref').value=cfg.pref;$('k-rec').value=cfg.rec;$('k-abre').value=cfg.abre;$('k-cierra').value=cfg.cierra;$('k-cin').value=cfg.cin.join(', ');$('k-cout').value=cfg.cout.join(', ')}
 
 /* Agenda propia: cada cita guarda su inicio (ini) y sus minutos. Las antiguas sin hora salen arriba del día. */
-function arma(){comM={};L(movs).forEach(m=>{if(m.tipo==='out'&&m.matId&&mats[m.matId])(comM[m.matId]=comM[m.matId]||[]).push(m)});Object.values(comM).forEach(a=>a.sort((x,y)=>x.fecha.localeCompare(y.fecha)));hechos=L(movs).filter(m=>m.tipo==='in'&&m.estado==='ok'&&citas[m.citaId]).flatMap(m=>svs(citas[m.citaId]).map(n=>({n,f:fecha(m)})));evs=new Map(L(citas).filter(c=>c.ini||c.fecha).map(c=>{const todo=!c.ini,d=todo?c.fecha:c.ini.slice(0,10),i=todo?D(d):new Date(c.ini),f=todo?D(addD(d,1)):new Date(+i+(c.min||60)*6e4);return[c.id,{id:c.id,t:c.sum||[(clis[c.clienteId]?.nombre||c.cliente||'')+(c.importe?' '+corto(c.importe):''),nomS(c)].filter(x=>x.trim()).join(' · ')||'Cita',todo,i,f,d,fd:iso(f),lugar:c.lugar||'',desc:c.notas||'',url:''}]}))}
+function arma(){comM={};L(movs).forEach(m=>{if(m.tipo==='out'&&m.matId&&mats[m.matId])(comM[m.matId]=comM[m.matId]||[]).push(m)});Object.values(comM).forEach(a=>a.sort((x,y)=>x.fecha.localeCompare(y.fecha)));hechos=L(movs).filter(m=>m.tipo==='in'&&m.estado==='ok'&&citas[m.citaId]).flatMap(m=>svs(citas[m.citaId]).map(n=>({n,f:fecha(m)})));evs=new Map(L(citas).filter(c=>c.ini||c.fecha).map(c=>{const todo=!c.ini,d=todo?c.fecha:c.ini.slice(0,10),i=todo?D(d):new Date(c.ini),f=todo?D(addD(d,1)):new Date(+i+(c.min||60)*6e4);return[c.id,{id:c.id,t:c.sum||[(clis[c.clienteId]?.nombre||c.cliente||'')+(c.importe?' '+corto(c.importe):''),nomS(c)].filter(x=>x.trim()).join(' · ')||'Cita',todo,i,f,d,fd:iso(f),lugar:c.lugar||'',desc:c.notas||'',url:''}]}));
+/* Lo que hay en Google Calendar y no es una cita de la app: ocupa hora, pero no se guarda aquí */
+for(const x of ext)if(!citas[x.id]&&!evs.has(x.id)){const i=new Date(x.i),f=new Date(x.f);evs.set(x.id,{...x,i,f,d:iso(i),fd:iso(f),desc:''})}}
 
 /* Formularios */
 const abre=d=>{const x=$(d);document.querySelectorAll('dialog[open]').forEach(o=>o!==x&&o.close());x.querySelector('.err').textContent='';if(!x.open)x.showModal()},cierra=()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());cur=null};
@@ -378,6 +381,7 @@ hot?.ready?hot.ready(inicia):inicia(hot?.data);
 
 const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
 use('downloads').then(x=>{dl=x;$('csv').hidden=$('bajar').hidden=!x});
+addEventListener('vale:externos',e=>{ext=e.detail;pinta()});
 use('db').then(x=>{db=x;if(!x)return aviso('No se pueden cargar los datos aquí. Abre la app desde Claude con tu sesión iniciada.');
 const falta=new Set(['movs','clientes','citas','config','materiales']),t=setTimeout(()=>aviso('Los datos tardan en llegar. Lo que ves puede no estar al día.'),10000),llega=(k,s)=>{if(!s.metadata.fromCache){falta.delete(k);if(!falta.size){clearTimeout(t);aviso('')}}dbOk=dbOk||!falta.has('movs')&&!falta.has('citas')},mal=()=>{clearTimeout(t);aviso('Se ha perdido la conexión con los datos. Vuelve a abrir la app.')};
 const col=(k,f)=>x.collection(k).onSnapshot(s=>{f(Object.fromEntries(s.docs.map(d=>[d.id,d.data()])));llega(k,s);pinta()},mal);
