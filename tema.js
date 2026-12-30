@@ -1,1 +1,1 @@
-try{const q=localStorage.getItem('modo');if(q==='normal'||q==='oscuro'){document.documentElement.dataset.modo=q;document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=q==='oscuro'?'#151015':'#ffffff')}}catch(e){}
+try{const q=localStorage.getItem('modo');if(q==='normal'||q==='oscuro'){document.documentElement.dataset.modo=q;document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=q==='oscuro'?'#1a121a':'#fdf0f8')}}catch(e){}
